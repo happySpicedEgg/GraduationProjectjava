@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>用户信息</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="../css/font-awesome.css" rel="stylesheet"/>
+    <link href="../css/basic.css" rel="stylesheet"/>
+    <link href="../css/custom.css" rel="stylesheet"/>
+    <link href="../css/my.css" rel="stylesheet"/>
+    <link href="../css/element/index.css" rel="stylesheet"/>
+    <style>
+        [v-cloak]{
+            display: none;
+        }
+        /* 头像预览样式 */
+        .avatar-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid #ddd;
+            cursor: pointer; /* 添加手型提示可点击 */
+            transition: transform 0.2s;
+        }
+        .avatar-preview:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .avatar-upload-preview {
+            max-width: 100px;
+            max-height: 100px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .avatar-upload-btn {
+            cursor: pointer;
+        }
+        /* 预览模态框中的图片 */
+        .preview-img {
+            max-width: 100%;
+            max-height: 70vh;
+            display: block;
+            margin: 0 auto;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<div id="wrapper">
+    <!-- 顶部导航栏 (保持不变) -->
+    <nav class="navbar navbar-default navbar-cls-top" style="margin-bottom: 0">
+        <div class="navbar-header">
+            <a class="navbar-brand" href="index.html">后台管理系统</a>
+        </div>
+        <div class="header-right">
+            <a href="javascript:void(0)" class="btn btn-info" @click="logout" title="退出登录">
+                <i class="fa fa-sign-out fa-2x"></i>
+            </a>
+        </div>
+        <div class="header-right">
+            <a href="accountUserInfo.html" class="btn btn-info" title="跳转到个人信息">
+                <i class="fa fa-user fa-2x"></i>
+            </a>
+        </div>
+        <div class="header-right" style="padding-top: 25px">
+            欢迎你，{{this.user.nickname}}
+        </div>
+    </nav>
+    <!-- 侧边栏 (保持不变) -->
+    <nav class="navbar-default navbar-side">
+        <div class="sidebar-collapse">
+            <ul class="nav" id="main-menu">
+                <li>
+                    <a href="index.html"><i class="fa fa-dashboard"></i>系统首页</a>
+                </li>
+                <li>
+                    <a href="#"><i class="fa fa-yelp"></i>信息展示 <span class="fa arrow"></span></a>
+                    <ul class="nav nav-second-level collapse in">
+                        <li><a class="active-menu" href="userInfo.html"><i class="fa fa-table"></i>用户信息</a></li>
+                        <li><a href="focusRecord.html"><i class="fa fa-table"></i>专注记录</a></li>
+                        <li><a href="bigTarget.html"><i class="fa fa-table"></i>大目标信息</a></li>
+                        <li><a href="smallTarget.html"><i class="fa fa-table"></i>小目标信息</a></li>
+                        <li><a href="keyResult.html"><i class="fa fa-table"></i>关键结果信息</a></li>
+                        <li><a href="reflection.html"><i class="fa fa-table"></i>复盘总体</a></li>
+                    </ul>
+                </li>
+                <li><a href="accountUserInfo.html"><i class="fa fa-user"></i>个人信息</a></li>
+                <li><a href="updatePassword.html"><i class="fa fa-unlock-alt"></i>修改密码</a></li>
+                <li><a href="javascript:void(0)" @click="logout"><i class="fa fa-power-off"></i>退出登录</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div id="page-wrapper">
+        <div id="page-inner">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            用户信息列表
+                        </div>
+                        <div class="panel-body">
+                            <div class="table-responsive">
+                                <div class="nx-table-header">
+                                    <button class="btn btn-sm btn-primary" v-on:click="add()">新增</button>
+                                    <input type="text" placeholder="按用户名或者昵称查询" v-model="name" @keyup.enter="loadTable(1)">
+                                    <i class="glyphicon glyphicon-search"></i>
+                                </div>
+                                <table class="table table-striped table-bordered table-hover">
+                                    <thead>
+                                    <tr>
+                                        <th>头像</th>  <!-- 头像列 -->
+                                        <th>ID</th>
+                                        <th>用户名</th>
+                                        <th>昵称</th>
+                                        <th>权限等级</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody v-for="obj in objs">
+                                    <tr>
+                                        <td>
+                                            <!-- 点击头像触发预览 -->
+                                            <img v-if="obj.avatar" :src="obj.avatar" class="avatar-preview" @click="previewAvatar(obj.avatar)" alt="头像">
+                                            <span v-else class="avatar-preview" style="display:inline-block; background:#eee; line-height:40px; text-align:center; color:#999; cursor:default;">无</span>
+                                        </td>
+                                        <td>{{obj.id}}</td>
+                                        <td>{{obj.name}}</td>
+                                        <td>{{obj.nickname}}</td>
+                                        <td>{{obj.privilegeLevel}}</td>
+                                        <td>{{formatDateTime(obj.createTime)}}</td>
+                                        <td>
+                                            <button class="btn btn-primary btn-xs" v-on:click="init(obj)">编辑</button>
+                                            <button class="btn btn-danger btn-xs" v-on:click="del(obj.id)">删除</button>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                                <!-- 分页控件 (保持不变) -->
+                                <ul class="pagination">
+                                    <li class="page-item" v-bind:class="{disabled:preActive}">
+                                        <a class="page-link" href="javascript:void(0)" v-on:click="loadTable(pageInfo.pageNum - 1)">上一页</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" v-if="pageInfo.pageNum > 1" href="javascript:void(0)"
+                                           v-on:click="loadTable(pageInfo.pageNum - 1)">{{pageInfo.pageNum - 1}}</a>
+                                    </li>
+                                    <li class="page-item disabled">
+                                        <a class="page-link" href="javascript:void(0)">{{pageInfo.pageNum}}</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" v-if="pageInfo.hasNextPage" href="javascript:void(0)"
+                                           v-on:click="loadTable(pageInfo.pageNum + 1)">{{pageInfo.pageNum + 1}}</a>
+                                    </li>
+                                    <li class="page-item" v-bind:class="{disabled:nextActive}">
+                                        <a class="page-link" href="javascript:void(0)"
+                                           v-on:click="loadTable(pageInfo.hasNextPage?(pageInfo.pageNum + 1):pageInfo.pageNum)">下一页</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑用户的模态框 (保持不变) -->
+    <div class="modal" id="mod">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="modal-title">请填写信息</span>
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                </div>
+                <div class="modal-body">
+                    <form class="form-horizontal">
+                        <input type="hidden" id="id" name="id" v-model="entity.id">
+                        <!-- 头像上传区域 -->
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">头像</label>
+                            <div class="col-sm-7">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" v-model="entity.avatar" placeholder="头像URL或Base64" readonly>
+                                    <span class="input-group-btn">
+                                        <button class="btn btn-default" type="button" @click="triggerFileInput">选择图片</button>
+                                    </span>
+                                </div>
+                                <input type="file" accept="image/*" @change="onFileChange" id="avatarInput" style="display: none;">
+                                <div v-if="entity.avatar" class="avatar-upload-preview">
+                                    <img :src="entity.avatar" style="max-width:100%; max-height:100px; border-radius:8px;">
+                                </div>
+                                <p class="help-block">支持 jpg/png 格式，将转为 Base64 存储</p>
+                            </div>
+                        </div>
+                        <!-- 原有字段 -->
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">用户名</label>
+                            <div class="col-sm-7">
+                                <input type="text" class="form-control" v-model="entity.name" placeholder="请输入用户名">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">昵称</label>
+                            <div class="col-sm-7">
+                                <input type="text" class="form-control" v-model="entity.nickname" placeholder="请输入昵称">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">密码</label>
+                            <div class="col-sm-7">
+                                <input type="text" class="form-control" v-model="entity.password" placeholder="请输入密码">
+                            </div>
+                        </div>
+                        <!-- 可选的 openid 显示（如果有） -->
+                        <div class="form-group" v-if="entity.openid">
+                            <label class="col-sm-3 control-label">openid</label>
+                            <div class="col-sm-7">
+                                <input type="text" class="form-control" v-model="entity.openid" readonly placeholder="微信openid">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-primary" v-on:click="save()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增：头像预览模态框 -->
+    <div class="modal fade" id="previewModal" tabindex="-1" role="dialog" aria-labelledby="previewModalLabel">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="previewModalLabel">头像预览</h4>
+                </div>
+                <div class="modal-body text-center">
+                    <img :src="previewImageUrl" class="preview-img" alt="头像预览" v-if="previewImageUrl">
+                    <p v-else>无头像</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/jquery-1.10.2.js"></script>
+<script src="../js/bootstrap.min.js"></script>
+<script src="../js/jquery.metisMenu.js"></script>
+<script src="../js/custom.js"></script>
+<script src="../js/my.js"></script>
+<script src="../js/vue2.6.11/vue.min.js"></script>
+<script src="../js/vue2.6.11/axios.js"></script>
+<script src="../js/echarts.min.js"></script>
+<script src="../js/element/index.js"></script>
+<script>
+    function msg(type, msg) {
+        Vue.prototype.$message({
+            type: type,
+            message: msg,
+            duration: 2000,
+            offset: 100,
+            center: true
+        });
+    }
+
+    new Vue({
+        el: "#wrapper",
+        data: {
+            user: {},
+            name: '',
+            objs: [],
+            pageInfo: {},
+            preActive: true,
+            nextActive: true,
+            entity: {},
+            previewImageUrl: '' // 存储要预览的图片URL
+        },
+        created: function() {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                this.user = JSON.parse(userStr);
+            }
+            this.loadTable(1);
+        },
+        methods: {
+            loadTable(pageNum) {
+                let name = this.name === '' ? 'all' : this.name;
+                axios.get("/userInfo/page/" + name + "?pageNum=" + pageNum).then(res => {
+                    if (res.data.code === '0') {
+                        console.log('返回的用户数据:', res.data.data.list); // 调试用
+                        this.objs = res.data.data.list;
+                        this.pageInfo = res.data.data;
+                        this.preActive = !(this.pageInfo.hasPreviousPage);
+                        this.nextActive = !(this.pageInfo.hasNextPage);
+                    } else {
+                        msg('error', res.data.msg);
+                    }
+                });
+            },
+            // 显示新增模态框
+            add() {
+                $('#mod').modal('show');
+                this.entity = { avatar: '' }; // 初始化 avatar 为空
+            },
+            // 触发文件选择
+            triggerFileInput() {
+                document.getElementById('avatarInput').click();
+            },
+            // 文件选择处理，转为 Base64 并预览
+            onFileChange(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.entity.avatar = e.target.result; // 设置为 Base64
+                };
+                reader.readAsDataURL(file);
+            },
+            // 保存用户信息（新增/编辑）
+            save() {
+                if (!this.checkValid(this.entity)) {
+                    return false;
+                }
+                if (!this.entity.id) {
+                    axios.post("/userInfo", this.entity).then(res => {
+                        if (res.data.code === '0') {
+                            msg('success', '添加成功');
+                            $('#mod').modal('hide');
+                            this.loadTable(1);
+                        } else {
+                            msg('error', res.data.msg);
+                        }
+                    });
+                } else {
+                    axios.put('/userInfo', this.entity).then(res => {
+                        if (res.data.code === '0') {
+                            msg('success', '更新成功');
+                            $('#mod').modal('hide');
+                            this.loadTable(1);
+                        } else {
+                            msg('error', res.data.msg);
+                        }
+                    });
+                }
+            },
+            // 编辑初始化，深拷贝对象
+            init(o) {
+                this.entity = JSON.parse(JSON.stringify(o));
+                if (!this.entity.avatar) this.entity.avatar = ''; // 确保 avatar 字段存在
+                $('#mod').modal('show');
+            },
+            // 删除用户
+            del(id) {
+                let _this = this;
+                this.$confirm('确认删除？', '系统提示', {
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消',
+                    cancelButtonClass: 'btn-custom-cancel',
+                    type: 'warning'
+                }).then(function() {
+                    axios.delete("/userInfo/" + id).then(res => {
+                        if (res.data.code === "0") {
+                            msg('success', '删除成功');
+                            _this.loadTable(1);
+                        } else {
+                            msg('error', res.data.msg);
+                        }
+                    });
+                }).catch(function() {
+                    console.log("取消成功!");
+                });
+            },
+            // 退出登录
+            logout() {
+                localStorage.removeItem('user');
+                location.href = '/end/page/login.html';
+            },
+            // 简单的表单校验（可根据需要扩展）
+            checkValid(entity) {
+                if (!entity.name) {
+                    msg('warning', '用户名不能为空');
+                    return false;
+                }
+                return true;
+            },
+            // 新增：预览头像
+            previewAvatar(url) {
+                this.previewImageUrl = url;
+                $('#previewModal').modal('show');
+            }
+        }
+    });
+
+    // 时间格式化函数（保持不变）
+    function formatDateTime(timeStr) {
+        if (!timeStr) return '';
+        let date = new Date(timeStr);
+        return date.toLocaleString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        }).replace(/\//g, '-');
+    }
+</script>
+</body>
+</html>

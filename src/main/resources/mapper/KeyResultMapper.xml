@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.javaclimb.mapper.KeyResultMapper">
+  <resultMap id="BaseResultMap" type="com.javaclimb.entity.KeyResult">
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="openid" jdbcType="VARCHAR" property="openid" />
+    <result column="small_target_id" jdbcType="INTEGER" property="smallTargetId" />
+    <result column="score_max" jdbcType="INTEGER" property="scoreMax" />
+    <result column="score" jdbcType="INTEGER" property="score" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+  </resultMap>
+
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.javaclimb.entity.KeyResult">
+    <result column="content" jdbcType="LONGVARCHAR" property="content" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    id, openid, small_target_id, score_max, score, status, create_time
+  </sql>
+
+  <sql id="Blob_Column_List">
+    content
+  </sql>
+
+  <!-- 根据 openid 模糊查询该用户的所有关键结果，支持查询所有 -->
+  <select id="findByOpenid" resultMap="ResultMapWithBLOBs">
+    select
+    <include refid="Base_Column_List"/>,
+    <include refid="Blob_Column_List"/>
+    from key_result
+    <where>
+      <if test="openid != null and openid != '' and openid != 'all'">
+        and openid like concat('%', #{openid}, '%')
+      </if>
+    </where>
+    order by create_time desc
+  </select>
+
+  <!-- 根据小目标 ID 查询其下所有关键结果 -->
+  <select id="findBySmallTargetId" resultMap="ResultMapWithBLOBs">
+    select
+    <include refid="Base_Column_List"/>,
+    <include refid="Blob_Column_List"/>
+    from key_result
+    where small_target_id = #{smallTargetId}
+    order by create_time desc
+  </select>
+
+</mapper>

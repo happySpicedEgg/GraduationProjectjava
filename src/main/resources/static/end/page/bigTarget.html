@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>大目标信息</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="../css/font-awesome.css" rel="stylesheet"/>
+    <link href="../css/basic.css" rel="stylesheet"/>
+    <link href="../css/custom.css" rel="stylesheet"/>
+    <link href="../css/my.css" rel="stylesheet"/>
+    <link href="../css/element/index.css" rel="stylesheet"/>
+    <style>
+        [v-cloak]{
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div id="wrapper">
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-default navbar-cls-top" style="margin-bottom: 0">
+        <div class="navbar-header">
+            <a class="navbar-brand" href="index.html">后台管理系统</a>
+        </div>
+        <div class="header-right">
+            <a href="javascript:void(0)" class="btn btn-info" @click="logout" title="退出登录">
+                <i class="fa fa-sign-out fa-2x"></i>
+            </a>
+        </div>
+        <div class="header-right">
+            <a href="accountUserInfo.html" class="btn btn-info" title="跳转到个人信息">
+                <i class="fa fa-user fa-2x"></i>
+            </a>
+        </div>
+        <div class="header-right" style="padding-top: 25px">
+            欢迎你，{{user.nickname}}
+        </div>
+    </nav>
+
+    <!-- 侧边栏 -->
+    <nav class="navbar-default navbar-side">
+        <div class="sidebar-collapse">
+            <ul class="nav" id="main-menu">
+                <li>
+                    <a href="index.html"><i class="fa fa-dashboard"></i>系统首页</a>
+                </li>
+                <li>
+                    <a href="#"><i class="fa fa-yelp"></i>信息展示 <span class="fa arrow"></span></a>
+                    <ul class="nav nav-second-level collapse in">
+                        <li><a href="userInfo.html"><i class="fa fa-table"></i>用户信息</a></li>
+                        <li><a href="focusRecord.html"><i class="fa fa-table"></i>专注记录</a></li>
+                        <li><a class="active-menu" href="bigTarget.html"><i class="fa fa-table"></i>大目标信息</a></li>
+                        <li><a href="smallTarget.html"><i class="fa fa-table"></i>小目标信息</a></li>
+                        <li><a href="keyResult.html"><i class="fa fa-table"></i>关键结果信息</a></li>
+                        <li><a href="reflection.html"><i class="fa fa-table"></i>复盘总体</a></li>
+                    </ul>
+                </li>
+                <li><a href="accountUserInfo.html"><i class="fa fa-user"></i>个人信息</a></li>
+                <li><a href="updatePassword.html"><i class="fa fa-unlock-alt"></i>修改密码</a></li>
+                <li><a href="javascript:void(0)" @click="logout"><i class="fa fa-power-off"></i>退出登录</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div id="page-wrapper">
+        <div id="page-inner">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            大目标信息列表
+                        </div>
+                        <div class="panel-body">
+                            <div class="table-responsive">
+                                <div class="nx-table-header">
+                                    <button class="btn btn-sm btn-primary" v-on:click="add()">新增</button>
+                                    <input type="text" placeholder="按openid查询" v-model="openid" @keyup.enter="loadTable(1)">
+                                    <i class="glyphicon glyphicon-search"></i>
+                                </div>
+                                <table class="table table-striped table-bordered table-hover">
+                                    <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>关联openid</th>
+                                        <th>大目标名称</th>
+                                        <th>开始日期</th>
+                                        <th>结束日期</th>
+                                        <th>状态</th>
+                                        <th>复盘内容</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody v-for="obj in objs">
+                                    <tr>
+                                        <td>{{obj.id}}</td>
+                                        <td>{{obj.openid}}</td>
+                                        <td>{{obj.title}}</td>
+                                        <td>{{formatDate(obj.startTime)}}</td>
+                                        <td>{{formatDate(obj.endTime)}}</td>
+                                        <td>{{obj.status === 1 ? '进行中' : '已完成'}}</td>
+                                        <td>{{obj.review || '-'}}</td>
+                                        <td>{{formatDateTime(obj.createTime)}}</td>
+                                        <td>
+                                            <button class="btn btn-primary btn-xs" v-on:click="init(obj)">编辑</button>
+                                            <button class="btn btn-danger btn-xs" v-on:click="del(obj.id)">删除</button>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                                <!-- 分页控件 -->
+                                <ul class="pagination">
+                                    <li class="page-item" v-bind:class="{disabled:preActive}">
+                                        <a class="page-link" href="javascript:void(0)" v-on:click="loadTable(pageInfo.pageNum - 1)">上一页</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" v-if="pageInfo.pageNum > 1" href="javascript:void(0)"
+                                           v-on:click="loadTable(pageInfo.pageNum - 1)">{{pageInfo.pageNum - 1}}</a>
+                                    </li>
+                                    <li class="page-item disabled">
+                                        <a class="page-link" href="javascript:void(0)">{{pageInfo.pageNum}}</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" v-if="pageInfo.hasNextPage" href="javascript:void(0)"
+                                           v-on:click="loadTable(pageInfo.pageNum + 1)">{{pageInfo.pageNum + 1}}</a>
+                                    </li>
+                                    <li class="page-item" v-bind:class="{disabled:nextActive}">
+                                        <a class="page-link" href="javascript:void(0)"
+                                           v-on:click="loadTable(pageInfo.hasNextPage?(pageInfo.pageNum + 1):pageInfo.pageNum)">下一页</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑大目标的模态框 -->
+    <div class="modal" id="mod">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="modal-title">{{entity.id ? '编辑大目标' : '新增大目标'}}</span>
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                </div>
+                <div class="modal-body">
+                    <form class="form-horizontal">
+                        <input type="hidden" id="id" name="id" v-model="entity.id">
+                        <div class="form-group">
+                            <div class="col-sm-3 control-label">关联openid</div>
+                            <div class="col-sm-7">
+                                <input type="text" class="form-control" v-model="entity.openid" placeholder="请输入关联用户的openid">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-3 control-label">大目标名称</div>
+                            <div class="col-sm-7">
+                                <input type="text" class="form-control" v-model="entity.title" placeholder="请输入大目标名称">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-3 control-label">开始日期</div>
+                            <div class="col-sm-7">
+                                <input type="date" class="form-control" v-model="entity.startTime">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-3 control-label">结束日期</div>
+                            <div class="col-sm-7">
+                                <input type="date" class="form-control" v-model="entity.endTime">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-3 control-label">状态</div>
+                            <div class="col-sm-7">
+                                <select class="form-control" v-model="entity.status">
+                                    <option value="1">进行中</option>
+                                    <option value="2">已完成</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-3 control-label">复盘内容</div>
+                            <div class="col-sm-7">
+                                <textarea class="form-control" v-model="entity.review" placeholder="请输入复盘内容" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-primary" v-on:click="save()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/jquery-1.10.2.js"></script>
+<script src="../js/bootstrap.min.js"></script>
+<script src="../js/jquery.metisMenu.js"></script>
+<script src="../js/custom.js"></script>
+<script src="../js/my.js"></script>
+<script src="../js/vue2.6.11/vue.min.js"></script>
+<script src="../js/vue2.6.11/axios.js"></script>
+<script src="../js/echarts.min.js"></script>
+<script src="../js/element/index.js"></script>
+<script>
+    function msg(type, msg) {
+        Vue.prototype.$message({
+            type: type,
+            message: msg,
+            duration: 2000,
+            offset: 100,
+            center: true
+        });
+    }
+
+    new Vue({
+        el: "#wrapper",
+        data: {
+            user: {},
+            openid: '',
+            objs: [],
+            pageInfo: {},
+            preActive: true,
+            nextActive: true,
+            entity: {}
+        },
+        created: function () {
+            const userStr = localStorage.getItem('user');
+            if (userStr && userStr !== 'undefined') {
+                this.user = JSON.parse(userStr);
+            }
+            this.loadTable(1);
+        },
+        methods: {
+            loadTable(pageNum) {
+                let openid = this.openid === '' ? 'all' : this.openid;
+                axios.get("/bigTarget/page/" + openid + "?pageNum=" + pageNum).then(res => {
+                    if (res.data.code === '0') {
+                        this.objs = res.data.data.list;
+                        this.pageInfo = res.data.data;
+                        this.preActive = !(this.pageInfo.hasPreviousPage);
+                        this.nextActive = !(this.pageInfo.hasNextPage);
+                    } else {
+                        msg('error', res.data.msg);
+                    }
+                });
+            },
+            add() {
+                $('#mod').modal('show');
+                this.entity = { status: 1 };
+            },
+            init(o) {
+                // 深拷贝，避免修改原数据
+                this.entity = JSON.parse(JSON.stringify(o));
+                // 格式化日期为 input date 可识别的格式
+                if (this.entity.startTime) {
+                    this.entity.startTime = this.entity.startTime.split(' ')[0];
+                }
+                if (this.entity.endTime) {
+                    this.entity.endTime = this.entity.endTime.split(' ')[0];
+                }
+                $('#mod').modal('show');
+            },
+            save() {
+                if (!this.entity.openid) {
+                    msg('warning', '关联openid不能为空');
+                    return;
+                }
+                if (!this.entity.title) {
+                    msg('warning', '大目标名称不能为空');
+                    return;
+                }
+                if (!this.entity.id) {
+                    axios.post("/bigTarget", this.entity).then(res => {
+                        if (res.data.code === '0') {
+                            msg('success', '添加成功');
+                            $('#mod').modal('hide');
+                            this.loadTable(1);
+                        } else {
+                            msg('error', res.data.msg);
+                        }
+                    });
+                } else {
+                    axios.put("/bigTarget", this.entity).then(res => {
+                        if (res.data.code === '0') {
+                            msg('success', '更新成功');
+                            $('#mod').modal('hide');
+                            this.loadTable(1);
+                        } else {
+                            msg('error', res.data.msg);
+                        }
+                    });
+                }
+            },
+            del(id) {
+                let _this = this;
+                this.$confirm('确认删除该大目标？删除将同时删除所有关联的小目标和关键结果！', '系统提示', {
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消',
+                    cancelButtonClass: 'btn-custom-cancel',
+                    type: 'warning'
+                }).then(function () {
+                    axios.delete("/bigTarget/" + id).then(res => {
+                        if (res.data.code === "0") {
+                            msg('success', '删除成功');
+                            _this.loadTable(1);
+                        } else {
+                            msg('error', res.data.msg);
+                        }
+                    });
+                }).catch(function () {
+                    console.log("取消删除");
+                });
+            },
+            logout() {
+                localStorage.removeItem('user');
+                location.href = '/end/page/login.html';
+            },
+            // 日期格式化显示（yyyy-MM-dd）
+            formatDate(dateStr) {
+                if (!dateStr) return '';
+                return dateStr.split(' ')[0];
+            },
+            // 时间格式化显示
+            formatDateTime(timeStr) {
+                if (!timeStr) return '';
+                let date = new Date(timeStr);
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                }).replace(/\//g, '-');
+            }
+        }
+    });
+</script>
+</body>
+</html>

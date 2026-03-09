@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.javaclimb.mapper.SmallTargetMapper">
+  <resultMap id="BaseResultMap" type="com.javaclimb.entity.SmallTarget">
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="openid" jdbcType="VARCHAR" property="openid" />
+    <result column="big_target_id" jdbcType="INTEGER" property="bigTargetId" />
+    <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="start_time" jdbcType="DATE" property="startTime" />
+    <result column="end_time" jdbcType="DATE" property="endTime" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    id, openid, big_target_id, title, start_time, end_time, status, create_time
+  </sql>
+
+  <!-- 根据 openid 模糊查询该用户的所有小目标，支持查询所有 -->
+  <select id="findByOpenid" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from small_target
+    <where>
+      <if test="openid != null and openid != '' and openid != 'all'">
+        and openid like concat('%', #{openid}, '%')
+      </if>
+    </where>
+    order by create_time desc
+  </select>
+
+  <!-- 根据大目标 ID 查询其下所有小目标 -->
+  <select id="findByBigTargetId" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from small_target
+    where big_target_id = #{bigTargetId}
+    order by create_time desc
+  </select>
+
+  <!-- 根据 id 查询单个 -->
+  <select id="findById" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from small_target
+    where id = #{id}
+  </select>
+
+  <!-- 插入 -->
+  <insert id="insert" parameterType="com.javaclimb.entity.SmallTarget" useGeneratedKeys="true" keyProperty="id">
+    insert into small_target (openid, big_target_id, title, start_time, end_time, status, create_time)
+    values (#{openid}, #{bigTargetId}, #{title}, #{startTime, jdbcType=DATE}, #{endTime, jdbcType=DATE}, #{status}, now())
+  </insert>
+
+  <!-- 更新 -->
+  <update id="update" parameterType="com.javaclimb.entity.SmallTarget">
+    update small_target
+    <set>
+      <if test="title != null">title = #{title},</if>
+      <if test="startTime != null">start_time = #{startTime, jdbcType=DATE},</if>
+      <if test="endTime != null">end_time = #{endTime, jdbcType=DATE},</if>
+      <if test="status != null">status = #{status},</if>
+    </set>
+    where id = #{id}
+  </update>
+
+  <!-- 删除 -->
+  <delete id="delete" parameterType="int">
+    delete from small_target where id = #{id}
+  </delete>
+
+  <!-- 级联删除：根据小目标ID删除关键结果 -->
+  <delete id="deleteKeyResultsBySmallTargetId" parameterType="int">
+    delete from key_result where small_target_id = #{smallTargetId}
+  </delete>
+
+</mapper>
