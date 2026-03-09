@@ -69,6 +69,11 @@ public class AIIntentResponseDTO {
      */
     private Integer targetId;
 
+    /**
+     * 状态：1=进行中, 2=已完成（用于 updateStatus）
+     */
+    private Integer status;
+
     public String getIntent() {
         return intent;
     }
@@ -163,6 +168,14 @@ public class AIIntentResponseDTO {
 
     public void setTargetId(Integer targetId) {
         this.targetId = targetId;
+    }
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
     }
 
     /**
